@@ -15,6 +15,9 @@ from scanner_core import SmartValueScanner, DEFAULT_UNIVERSE
 
 app = FastAPI(title="SmartValue Scanner API")
 
+from alerts import router as alerts_router, run_checker
+app.include_router(alerts_router)
+
 API_KEY = os.environ.get("FMP_API_KEY", "")
 MAINTENANCE = os.environ.get("MAINTENANCE", "false").lower() == "true"
 CACHE_INTERVAL = 3600
@@ -82,6 +85,7 @@ def startup_event():
     load_cache_from_disk()
     threading.Thread(target=cache_scheduler, daemon=True).start()
     print("[Cache] Scheduler démarré")
+    threading.Thread(target=run_checker, daemon=True).start()
     try:
         from newsletter import run_scheduler
         threading.Thread(target=run_scheduler, daemon=True).start()

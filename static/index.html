@@ -365,6 +365,19 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;paddi
 }
 .card-summary{font-size:0.75rem;color:var(--muted2);margin-top:0.4rem;line-height:1.4;}
 .card-summary::first-letter{text-transform:uppercase;}
+.fav-btn{background:none;border:0;color:var(--muted);font-size:1.25rem;cursor:pointer;padding:2px 6px;line-height:1;}
+.fav-btn.on{color:#F5B301;}
+.alert-btn{width:100%;margin:0 0 .75rem;padding:.6rem;border:0;border-radius:8px;background:#3B82F6;color:#fff;font-weight:700;cursor:pointer;}
+.alert-btn:disabled{opacity:.5;}
+.fav-others{display:flex;flex-wrap:wrap;gap:8px;margin-top:.75rem;}
+#alert-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;}
+.alert-box{background:var(--bg2);color:var(--text);border:1px solid var(--border2);border-radius:14px;padding:18px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;}
+.alert-box label{font-size:.8rem;display:flex;flex-direction:column;gap:4px;}
+.alert-box input{font-size:16px;padding:.55rem;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);}
+.alert-box .alert-btn{margin:0;}
+.alert-title{font-weight:800;}
+.alert-note{font-size:.72rem;color:var(--muted2);line-height:1.5;}
+.alert-msg{font-size:.8rem;min-height:1em;}
 </style>
 </head>
 <body>
@@ -1282,6 +1295,7 @@ async function startScan() {
     const res=await fetch('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({sectors:active,min_score:state.minScore,min_confidence:state.minConf,top_n:state.topN})});
     const data=await res.json();
+    state.all = data.results || [];
     const totalAnalysed = data.total || data.results.length;
     const initB = document.getElementById('init-banner');
     if (data.results && data.results.length > 0) {
@@ -1320,7 +1334,7 @@ function renderResults(results, total) {
     return;
   }
   const sectorAvgs = computeSectorAverages(results);
-  const header=`<div class="results-meta"><div class="results-count">Meilleurs scores du moment · ${results.length} actions</div><button class="export-btn" onclick="exportCSV()">⬇ Exporter CSV</button></div>`;
+  const header=`<div class="results-meta"><div class="results-count">Meilleurs scores du moment · ${results.length} actions</div><button class="export-btn fav-toggle" onclick="showFavorites()">★ Mes favoris</button><button class="export-btn" onclick="exportCSV()">⬇ Exporter CSV</button></div>`;
   document.getElementById('results-area').innerHTML=header+results.map((r,i)=>renderCard(r,i+1,sectorAvgs)).join('');
   document.querySelectorAll('.card').forEach((c,i)=>{c.style.animationDelay=`${i*0.04}s`;});
   setTimeout(loadLogos, 50);
@@ -1404,6 +1418,7 @@ function renderCard(r, rank, sectorAvgs) {
         <div class="score-label">Score</div>
         <div class="score-num ${scoreClass(score)}">${score}</div>
         <div class="conf-pill ${confClass(conf)}">${conf}%</div>
+        <button class="fav-btn ${isFav(r.Ticker)?'on':''}" data-fav="${r.Ticker}" aria-label="Ajouter aux favoris" onclick="toggleFav('${r.Ticker}',event)">${isFav(r.Ticker)?'★':'☆'}</button>
       </div>
     </div>
     <div class="card-details-hint" onclick="toggleCard(${rank})">
@@ -1429,6 +1444,7 @@ function renderCard(r, rank, sectorAvgs) {
         <span>ℹ</span> Cliquez sur un indicateur pour avoir son explicatif
       </div>
 
+      <button class="alert-btn" onclick="openAlert('${r.Ticker}',${Number(r.Prix)||0},'${r.Devise||''}')">🔔 Me prévenir si le prix baisse</button>
       <div class="metrics-grid">${metrics}</div>
       <div class="score-bars-label">Détail du score</div>
       <div class="score-bars">${bars}</div>
@@ -1487,6 +1503,65 @@ function shareVia(platform,ticker,name,score,tags,e){
   if(q){ document.title=q.toUpperCase()+' - SmartValue'; window.addEventListener('load',()=>{ setTimeout(()=>{ searchTicker(q.toUpperCase()); },400); }); }
   else window.addEventListener('load',()=>{ startScan(); });
 })();
+
+// ── FAVORIS (gardés sur l'appareil, sans compte) ──────────
+function getFavs(){ try{ const f=JSON.parse(localStorage.getItem('sv_favs')||'[]'); return Array.isArray(f)?f.filter(t=>/^[A-Z0-9.\-]{1,15}$/.test(t)):[]; }catch(e){ return window._favs||[]; } }
+function setFavs(f){ window._favs=f; try{ localStorage.setItem('sv_favs',JSON.stringify(f)); }catch(e){} }
+function isFav(t){ return getFavs().includes(t); }
+function toggleFav(t,e){
+  e.stopPropagation();
+  const f=getFavs(), on=!f.includes(t);
+  setFavs(on?f.concat(t):f.filter(x=>x!==t));
+  document.querySelectorAll('[data-fav="'+t+'"]').forEach(b=>{ b.classList.toggle('on',on); b.textContent=on?'★':'☆'; });
+  showToast(on?t+' ajouté aux favoris':t+' retiré des favoris');
+}
+function showFavorites(){
+  const favs=getFavs();
+  if(!favs.length){ showToast('Touchez ☆ sur une action pour la garder'); return; }
+  const found=favs.map(t=>(state.all||[]).find(r=>r.Ticker===t)).filter(Boolean);
+  const others=favs.filter(t=>!found.some(r=>r.Ticker===t));
+  const avgs=computeSectorAverages(state.all||[]);
+  document.getElementById('results-area').innerHTML=
+    `<div class="results-meta"><div class="results-count">Mes favoris · ${favs.length}</div><button class="export-btn" onclick="restoreResults()">← Classement</button></div>`
+    + found.map((r,i)=>renderCard(r,i+1,avgs)).join('')
+    + (others.length?`<div class="fav-others">${others.map(t=>`<button class="export-btn" onclick="searchTicker('${t}')">${t} →</button>`).join('')}</div>`:'');
+  setTimeout(loadLogos,50);
+}
+
+// ── ALERTE DE PRIX ────────────────────────────────────────
+function openAlert(ticker,price,currency){
+  closeAlert();
+  const o=document.createElement('div');
+  o.id='alert-overlay';
+  o.onclick=e=>{ if(e.target===o) closeAlert(); };
+  o.innerHTML=`<form class="alert-box" onsubmit="submitAlert(event,'${ticker}')">
+    <div class="alert-title">🔔 Alerte ${ticker}</div>
+    <div class="alert-note">Cours actuel : ${price} ${currency}</div>
+    <label>Me prévenir à ce prix ou moins (${currency})
+      <input id="alert-price" inputmode="decimal" required value="${price?(price*0.95).toFixed(2):''}"></label>
+    <label>Mon email<input id="alert-email" type="email" required autocomplete="email"></label>
+    <div class="alert-note">Un email de confirmation vous sera envoyé. Votre adresse sert uniquement à cette alerte.</div>
+    <div class="alert-msg" id="alert-msg"></div>
+    <button class="alert-btn" id="alert-send" type="submit">Créer l'alerte</button>
+    <button class="export-btn" type="button" onclick="closeAlert()">Fermer</button></form>`;
+  document.body.appendChild(o);
+}
+function closeAlert(){ document.getElementById('alert-overlay')?.remove(); }
+async function submitAlert(e,ticker){
+  e.preventDefault();
+  const msg=document.getElementById('alert-msg'), btn=document.getElementById('alert-send');
+  const target=parseFloat(document.getElementById('alert-price').value.replace(',','.'));
+  if(!(target>0)){ msg.textContent='Prix invalide'; return; }
+  btn.disabled=true; msg.textContent='Envoi…';
+  try{
+    const res=await fetch('/api/alerts',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ticker,target,email:document.getElementById('alert-email').value})});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok){ msg.textContent=typeof data.detail==='string'?data.detail:'Erreur, réessayez'; btn.disabled=false; return; }
+    msg.textContent='✓ Vérifiez vos emails (et les spams) pour confirmer.';
+    if(typeof gtag!=='undefined') gtag('event','alert_created',{ticker});
+  }catch(err){ msg.textContent='Erreur réseau, réessayez'; btn.disabled=false; }
+}
 
 function renderEmpty() {
   document.getElementById('results-area').innerHTML=`<div class="empty"><div class="empty-icon">◎</div><div class="empty-title">Lancez un scan pour voir les opportunités</div><div class="empty-sub">Choisissez votre profil, sélectionnez vos secteurs et cliquez sur Lancer le scan.</div></div>`;
