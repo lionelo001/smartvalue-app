@@ -407,6 +407,7 @@ def fetch_metrics(ticker: str, client: FMPClient = None) -> Optional[dict]:
     if mcap < 200_000_000:
         return None
 
+    native_price = price  # prix dans la devise de cotation, avant conversion
     target_currency = currency
     try:
         if currency not in ("USD", "EUR"):
@@ -445,6 +446,14 @@ def fetch_metrics(ticker: str, client: FMPClient = None) -> Optional[dict]:
         else:
             pb = 0.0
 
+    # Comptes publiés dans une autre devise que la cotation (ex: TSM, comptes en TWD,
+    # action en USD) : les ratios prix/comptes de Yahoo sont faux, on les ignore.
+    accounts_currency = info.get("financialCurrency") or currency
+    quote_currency = "GBP" if currency in ("GBp", "GBX") else currency
+    mixed_currencies = accounts_currency != quote_currency
+    if mixed_currencies:
+        pb = 0.0
+
     enterprise_value = safe_float(info.get("enterpriseValue"), 0.0)
     ebitda_margins = safe_float(info.get("ebitdaMargins"), 0.0)
     total_revenue = safe_float(info.get("totalRevenue"), 0.0)
@@ -461,6 +470,9 @@ def fetch_metrics(ticker: str, client: FMPClient = None) -> Optional[dict]:
                 ev_calc = enterprise_value / ebitda_recalc
                 if 3 <= ev_calc <= 100:
                     ev_ebitda = round(ev_calc, 2)
+
+    if mixed_currencies:
+        ev_ebitda = 0.0
 
     peg = safe_float(info.get("trailingPegRatio"), 0.0)
     peg = peg if 0 < peg < 10 else 0.0
@@ -494,7 +506,14 @@ def fetch_metrics(ticker: str, client: FMPClient = None) -> Optional[dict]:
     ocf = safe_float(info.get("operatingCashflow"), 0.0)
 
     div_yield = 0.0
-    dy = safe_float(info.get("trailingAnnualDividendYield"), 0.0)
+    # Dividendes réellement versés sur 12 mois, dans la devise de cotation
+    try:
+        import pandas as pd
+        paid = t.dividends
+        since = pd.Timestamp.now(tz=paid.index.tz) - pd.Timedelta(days=365)
+        dy = safe_float(paid[paid.index > since].sum(), 0.0) / native_price
+    except Exception:
+        dy = 0.0
     if 0 < dy < 0.20:
         div_yield = dy
 
