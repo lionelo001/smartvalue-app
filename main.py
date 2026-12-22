@@ -197,7 +197,7 @@ def root():
 
 @app.get("/app")
 def scanner_app():
-    return FileResponse("static/index.html")
+    return FileResponse("static/index.html", headers={"Cache-Control": "no-cache"})
 
 @app.get("/preview.png")
 def preview_image():
