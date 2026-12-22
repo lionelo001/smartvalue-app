@@ -408,6 +408,11 @@ def fetch_metrics(ticker: str, client: FMPClient = None) -> Optional[dict]:
         return None
 
     native_price = price  # prix dans la devise de cotation, avant conversion
+    # Variation du jour (même devise que le cours brut)
+    prev = safe_float(info.get("regularMarketPreviousClose") or info.get("previousClose"), 0.0)
+    change = round((native_price - prev) / prev * 100, 1) if prev > 0 else None
+    if change is not None and abs(change) > 60:
+        change = None
     target_currency = currency
     try:
         if currency not in ("USD", "EUR"):
@@ -528,6 +533,7 @@ def fetch_metrics(ticker: str, client: FMPClient = None) -> Optional[dict]:
         "country": info.get("country", ""),
         "sector": yf_sector,          # secteur yfinance (ex: "Financial Services")
         "price": price,
+        "change": change,
         "mcap": mcap,
         "pe": pe,
         "pb": pb,
@@ -858,6 +864,7 @@ class SmartValueScanner:
             "Bourse": m.get("exchange", ""),
             "Prix": round(m["price"], 2),
             "Devise": m["currency"],
+            "Variation %": m.get("change"),
 
             "PER": round(pe_val, 2) if pe_val else None,
             "P/B": round(pb_val, 2) if pb_val else None,

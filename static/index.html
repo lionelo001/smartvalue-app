@@ -256,7 +256,7 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;paddi
 .card.open .card-details-hint .hint-arrow{transform:rotate(180deg);}
 .card.open .card-details-hint{color:var(--blue);}
 @media(max-width:600px){
-  .card-details-hint{padding:0.75rem 0;font-size:0.78rem;color:var(--muted2);}
+  .card-details-hint{padding:0.75rem 1rem;font-size:0.78rem;color:var(--muted2);}
   .card-details-hint .hint-text::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--blue);margin-right:2px;}
 }
 
@@ -365,8 +365,19 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;paddi
 }
 .card-summary{font-size:0.75rem;color:var(--muted2);margin-top:0.4rem;line-height:1.4;}
 .card-summary::first-letter{text-transform:uppercase;}
-.fav-btn{background:none;border:0;color:var(--muted);font-size:1.25rem;cursor:pointer;padding:2px 6px;line-height:1;}
-.fav-btn.on{color:#F5B301;}
+.fav-btn{background:var(--bg4);border:0;color:var(--text);cursor:pointer;}
+.fav-btn.on{color:#F5B301;background:#F5B30122;}
+.card-main{padding:0 1rem;}
+.price{font-weight:800;font-size:1rem;white-space:nowrap;}
+.chg{font-size:.75rem;font-weight:700;}.chg.up{color:#22C55E;}.chg.down{color:#F87171;}
+.verdict{display:inline-block;padding:4px 10px;border-radius:20px;font-size:.75rem;font-weight:800;}
+.v-good{color:#22C55E;background:#22C55E22;}.v-mid{color:#FB923C;background:#FB923C22;}.v-low{color:#F87171;background:#F8717122;}
+.card-actions{display:flex;gap:8px;margin-top:.75rem;}
+.card-actions button{flex:1;margin:0;padding:.7rem;border-radius:10px;font-size:.85rem;font-weight:700;}
+.score-line{font-size:.8rem;color:var(--muted2);padding-top:.75rem;display:flex;align-items:center;gap:6px;}
+.score-line .score-num{font-size:1.1rem;}
+.day-pick{background:linear-gradient(135deg,#1D4ED8,#6D28D9);color:#fff;border-radius:14px;padding:14px;margin-bottom:12px;cursor:pointer;}
+.day-lbl{font-size:.68rem;font-weight:700;letter-spacing:.08em;opacity:.85;}.day-name{font-size:1.15rem;font-weight:800;margin:4px 0 2px;}.day-sub{font-size:.8rem;opacity:.92;}
 .alert-btn{width:100%;margin:0 0 .75rem;padding:.6rem;border:0;border-radius:8px;background:#3B82F6;color:#fff;font-weight:700;cursor:pointer;}
 .alert-btn:disabled{opacity:.5;}
 .fav-others{display:flex;flex-wrap:wrap;gap:8px;margin-top:.75rem;}
@@ -1335,11 +1346,19 @@ function renderResults(results, total) {
   }
   const sectorAvgs = computeSectorAverages(results);
   const header=`<div class="results-meta"><div class="results-count">Meilleurs scores du moment · ${results.length} actions</div><button class="export-btn fav-toggle" onclick="showFavorites()">★ Mes favoris</button><button class="export-btn" onclick="exportCSV()">⬇ Exporter CSV</button></div>`;
-  document.getElementById('results-area').innerHTML=header+results.map((r,i)=>renderCard(r,i+1,sectorAvgs)).join('');
+  document.getElementById('results-area').innerHTML=dayPickHtml(results)+header+results.map((r,i)=>renderCard(r,i+1,sectorAvgs)).join('');
   document.querySelectorAll('.card').forEach((c,i)=>{c.style.animationDelay=`${i*0.04}s`;});
   setTimeout(loadLogos, 50);
 }
 
+function verdict(s){ return s>=75?['Très solide','v-good']:s>=60?['Solide','v-good']:s>=40?['Correct','v-mid']:['Fragile','v-low']; }
+function fmtPrice(r){ const p=Number(r.Prix); if(!p) return '—'; const sym={USD:'$',EUR:'€',GBP:'£'}[r.Devise]||r.Devise||''; return p.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+sym; }
+function changeHtml(r){ const c=r['Variation %']; if(c===null||c===undefined) return ''; return `<div class="chg ${c>=0?'up':'down'}">${c>=0?'▲ +':'▼ −'}${Math.abs(c).toFixed(1).replace('.',',')} %</div>`; }
+function dayPickHtml(results){
+  const n=Math.min(5,results.length), i=Math.floor(Date.now()/86400000)%n, r=results[i], c=r['Variation %'];
+  const move=(c===null||c===undefined||c===0)?'':` · en ${c>0?'hausse':'baisse'} de ${Math.abs(c).toFixed(1).replace('.',',')} % aujourd'hui`;
+  return `<div class="day-pick" onclick="toggleCard(${i+1})"><div class="day-lbl">✨ ACTION DU JOUR</div><div class="day-name">${r['Société']||r.Ticker}</div><div class="day-sub">${verdict(r.Score||0)[0]}${move}</div></div>`;
+}
 function scoreClass(s){return s>=60?'score-high':s>=40?'score-mid':'score-low';}
 function confClass(c){return c>=75?'conf-high':c>=55?'conf-mid':'conf-low';}
 
@@ -1409,27 +1428,28 @@ function renderCard(r, rank, sectorAvgs) {
     <div class="card-header" onclick="toggleCard(${rank})">
       ${logoHtml(r.Ticker||'', r.Ticker||'')}
       <div class="card-info">
-        <div class="card-ticker">${r.Ticker||''} <span style="font-family:'DM Sans',sans-serif;font-size:0.78rem;font-weight:400;color:var(--muted2);">— ${r['Société']||''}</span></div>
-        <div class="card-name">${r.Pays||''} · ${r.Secteur||''}</div>
-        <div class="card-tags-row">${tags}</div>
-        <div class="card-summary">${r['Résumé']||''}</div>
+        <div class="card-ticker">${r['Société']||r.Ticker||''}</div>
+        <div class="card-name">${r.Ticker||''} · ${r.Secteur||''}${r.Pays?' · '+r.Pays:''}</div>
       </div>
       <div class="card-right">
-        <div class="score-label">Score</div>
-        <div class="score-num ${scoreClass(score)}">${score}</div>
-        <div class="conf-pill ${confClass(conf)}">${conf}%</div>
-        <button class="fav-btn ${isFav(r.Ticker)?'on':''}" data-fav="${r.Ticker}" aria-label="Ajouter aux favoris" onclick="toggleFav('${r.Ticker}',event)">${isFav(r.Ticker)?'★':'☆'}</button>
+        <div class="price">${fmtPrice(r)}</div>
+        ${changeHtml(r)}
+      </div>
+    </div>
+    <div class="card-main">
+      <div class="verdict ${verdict(score)[1]}">● ${verdict(score)[0]}</div>
+      <div class="card-summary">${r['Résumé']||''}</div>
+      <div class="card-actions">
+        <button class="fav-btn ${isFav(r.Ticker)?'on':''}" data-fav="${r.Ticker}" onclick="toggleFav('${r.Ticker}',event)">${isFav(r.Ticker)?'★ Suivie':'☆ Suivre'}</button>
+        <button class="alert-btn" onclick="openAlert('${r.Ticker}',${Number(r.Prix)||0},'${r.Devise||''}')">🔔 M'alerter</button>
       </div>
     </div>
     <div class="card-details-hint" onclick="toggleCard(${rank})">
-      <div class="hint-text">
-        <span class="hint-arrow">▼</span>
-        <span class="desktop-only">Voir les détails</span>
-        <span class="mobile-only">Détails</span>
-      </div>
-      <span style="font-size:0.62rem;opacity:0.6;">PER · ROE · Marge · Score détaillé</span>
+      <div class="hint-text"><span class="hint-arrow">▼</span>Détails</div>
     </div>
     <div class="card-body">
+      <div class="score-line">Score <span class="score-num ${scoreClass(score)}">${score}</span>/100 <span class="conf-pill ${confClass(conf)}">fiabilité ${conf}%</span></div>
+      <div class="card-tags-row">${tags}</div>
       <div class="card-why">${r['Résumé']||''} — ${r.Pourquoi||''}</div>
       ${(()=>{
         const avg = sectorAvgs && sectorAvgs[r.Secteur];
@@ -1444,7 +1464,6 @@ function renderCard(r, rank, sectorAvgs) {
         <span>ℹ</span> Cliquez sur un indicateur pour avoir son explicatif
       </div>
 
-      <button class="alert-btn" onclick="openAlert('${r.Ticker}',${Number(r.Prix)||0},'${r.Devise||''}')">🔔 Me prévenir si le prix baisse</button>
       <div class="metrics-grid">${metrics}</div>
       <div class="score-bars-label">Détail du score</div>
       <div class="score-bars">${bars}</div>
@@ -1512,12 +1531,12 @@ function toggleFav(t,e){
   e.stopPropagation();
   const f=getFavs(), on=!f.includes(t);
   setFavs(on?f.concat(t):f.filter(x=>x!==t));
-  document.querySelectorAll('[data-fav="'+t+'"]').forEach(b=>{ b.classList.toggle('on',on); b.textContent=on?'★':'☆'; });
+  document.querySelectorAll('[data-fav="'+t+'"]').forEach(b=>{ b.classList.toggle('on',on); b.textContent=on?'★ Suivie':'☆ Suivre'; });
   showToast(on?t+' ajouté aux favoris':t+' retiré des favoris');
 }
 function showFavorites(){
   const favs=getFavs();
-  if(!favs.length){ showToast('Touchez ☆ sur une action pour la garder'); return; }
+  if(!favs.length){ showToast('Touchez « ☆ Suivre » sur une action pour la garder'); return; }
   const found=favs.map(t=>(state.all||[]).find(r=>r.Ticker===t)).filter(Boolean);
   const others=favs.filter(t=>!found.some(r=>r.Ticker===t));
   const avgs=computeSectorAverages(state.all||[]);
