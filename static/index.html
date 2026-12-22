@@ -1140,6 +1140,8 @@ function applyProfile(type) {
     const dc=document.getElementById('drawer-btn-'+t); if(dc) dc.classList.toggle('active',t===type);
   });
   showToast({defensive:'Profil Défensif activé',balanced:'Profil Universel activé',growth:'Profil Croissance activé'}[type]);
+  // La liste suit le profil choisi, sans devoir relancer le scan
+  startScan();
 }
 
 // ── AUTOCOMPLETE ──────────────────────────────────────────
