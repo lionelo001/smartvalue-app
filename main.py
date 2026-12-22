@@ -184,14 +184,14 @@ def root():
 <meta property="og:description" content="Analysez les actions mondiales — US, Europe, Asie — selon des criteres fondamentaux clairs. Gratuit et en francais."/>
 <meta property="og:type" content="website"/>
 <meta property="og:url" content="https://www.smartvaluescanner.com/"/>
-<meta property="og:image" content="https://www.smartvaluescanner.com/preview.png"/>
+<meta property="og:image" content="https://www.smartvaluescanner.com/preview.png?v=2"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta property="og:locale" content="fr_FR"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="SmartValue — Scanner d'actions fondamental"/>
 <meta name="twitter:description" content="Analysez les actions mondiales gratuitement. Simple, en francais."/>
-<meta name="twitter:image" content="https://www.smartvaluescanner.com/preview.png"/>
+<meta name="twitter:image" content="https://www.smartvaluescanner.com/preview.png?v=2"/>
 <title>SmartValue — Scanner d'actions fondamental</title>
 </head>
 <body>
