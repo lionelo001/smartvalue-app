@@ -7,6 +7,7 @@ import os
 import time
 import threading
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, HTMLResponse
@@ -59,7 +60,7 @@ def refresh_cache():
         if results:
             _cache["results"] = results
             _cache["total"] = len(results)
-            _cache["last_update"] = datetime.now().strftime("%H:%M")
+            _cache["last_update"] = datetime.now(ZoneInfo("Europe/Brussels")).strftime("%H:%M")
             print(f"[Cache] Mis à jour à {_cache['last_update']} — {len(results)} résultats")
             save_cache_to_disk()
         else:

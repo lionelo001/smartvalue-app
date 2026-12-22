@@ -379,6 +379,7 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;paddi
 .day-pick{background:linear-gradient(135deg,#1D4ED8,#6D28D9);color:#fff;border-radius:14px;padding:14px;margin-bottom:12px;cursor:pointer;}
 .day-lbl{font-size:.68rem;font-weight:700;letter-spacing:.08em;opacity:.85;}.day-name{font-size:1.15rem;font-weight:800;margin:4px 0 2px;}.day-sub{font-size:.8rem;opacity:.92;}
 .day-why{font-size:.82rem;margin-top:5px;}.day-note{font-size:.68rem;opacity:.75;margin-top:9px;}
+.day-share{margin-top:10px;width:100%;padding:10px;border:0;border-radius:10px;background:#fff;color:#1D4ED8;font-weight:700;font-size:.85rem;cursor:pointer;}
 .alert-btn{width:100%;margin:0 0 .75rem;padding:.6rem;border:0;border-radius:8px;background:#3B82F6;color:#fff;font-weight:700;cursor:pointer;}
 .alert-btn:disabled{opacity:.5;}
 .fav-others{display:flex;flex-wrap:wrap;gap:8px;margin-top:.75rem;}
@@ -1354,7 +1355,7 @@ function renderResults(results, total) {
 
 function verdict(s){ return s>=75?['Très solide','v-good']:s>=60?['Solide','v-good']:s>=40?['Correct','v-mid']:['Fragile','v-low']; }
 function fmtPrice(r){ const p=Number(r.Prix); if(!p) return '—'; const sym={USD:'$',EUR:'€',GBP:'£'}[r.Devise]||r.Devise||''; return p.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+sym; }
-function changeHtml(r){ const c=r['Variation %']; if(c===null||c===undefined) return ''; return `<div class="chg ${c>=0?'up':'down'}">${c>=0?'▲ +':'▼ −'}${Math.abs(c).toFixed(1).replace('.',',')} %</div>`; }
+function changeHtml(r){ const c=r['Variation %']; if(c===null||c===undefined) return ''; const v=Math.round(c*10)/10, t=Math.abs(v).toFixed(1).replace('.',','); if(v===0) return `<div class="chg" style="color:#8892A8">${t} %</div>`; return `<div class="chg ${v>0?'up':'down'}">${v>0?'▲ +':'▼ −'}${t} %</div>`; }
 function dayReasons(r){
   const why=[], dte=r['Dette/Equity'], per=r.PER;
   if(r['ROE %']>=15) why.push('Très rentable');
@@ -1365,11 +1366,22 @@ function dayReasons(r){
   if(r['Div %']>=2) why.push('Verse un dividende');
   return why.slice(0,3);
 }
+let dayShare=null;
+function shareDay(e){
+  e.stopPropagation();
+  if(!dayShare) return;
+  const url='https://www.smartvaluescanner.com/app';
+  const text=[`✨ Action du jour sur SmartValue : ${dayShare.name}`, ...dayShare.why.map(w=>`✅ ${w}`), "Analyse automatique, ce n'est pas un conseil d'achat."].join('\n');
+  if(navigator.share){ navigator.share({text:text,url:url}).catch(()=>{}); }
+  else if(navigator.clipboard){ navigator.clipboard.writeText(text+'\n'+url).then(()=>showToast('Texte copié, collez-le où vous voulez')).catch(()=>showToast('Copie impossible')); }
+  else showToast('Partage non disponible sur ce navigateur');
+}
 function dayPickHtml(results){
   if(!results.length) return '';
   const n=Math.min(5,results.length), i=Math.floor(Date.now()/86400000)%n, r=results[i], c=r['Variation %'];
-  const move=(c===null||c===undefined||c===0)?'':` · en ${c>0?'hausse':'baisse'} de ${Math.abs(c).toFixed(1).replace('.',',')} % aujourd'hui`;
-  return `<div class="day-pick" onclick="toggleCard(${i+1})"><div class="day-lbl">✨ ACTION DU JOUR</div><div class="day-name">${r['Société']||r.Ticker}</div><div class="day-sub">${verdict(r.Score||0)[0]}${move}</div>${dayReasons(r).map(w=>`<div class="day-why">✅ ${w}</div>`).join('')}<div class="day-note">${n>1?`Choisie parmi les ${n} mieux notées de ce scan`:'La mieux notée de ce scan'}</div></div>`;
+  const move=(c===null||c===undefined||Math.round(c*10)===0)?'':` · en ${c>0?'hausse':'baisse'} de ${Math.abs(c).toFixed(1).replace('.',',')} % aujourd'hui`;
+  dayShare={name:r['Société']||r.Ticker, why:dayReasons(r)};
+  return `<div class="day-pick" onclick="toggleCard(${i+1})"><div class="day-lbl">✨ ACTION DU JOUR</div><div class="day-name">${r['Société']||r.Ticker}</div><div class="day-sub">${verdict(r.Score||0)[0]}${move}</div>${dayReasons(r).map(w=>`<div class="day-why">✅ ${w}</div>`).join('')}<div class="day-note">${n>1?`Choisie parmi les ${n} mieux notées de ce scan`:'La mieux notée de ce scan'}</div><button type="button" class="day-share" onclick="shareDay(event)">📤 Partager</button></div>`;
 }
 function scoreClass(s){return s>=60?'score-high':s>=40?'score-mid':'score-low';}
 function confClass(c){return c>=75?'conf-high':c>=55?'conf-mid':'conf-low';}
