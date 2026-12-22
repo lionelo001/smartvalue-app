@@ -378,6 +378,7 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;paddi
 .score-line .score-num{font-size:1.1rem;}
 .day-pick{background:linear-gradient(135deg,#1D4ED8,#6D28D9);color:#fff;border-radius:14px;padding:14px;margin-bottom:12px;cursor:pointer;}
 .day-lbl{font-size:.68rem;font-weight:700;letter-spacing:.08em;opacity:.85;}.day-name{font-size:1.15rem;font-weight:800;margin:4px 0 2px;}.day-sub{font-size:.8rem;opacity:.92;}
+.day-why{font-size:.82rem;margin-top:5px;}.day-note{font-size:.68rem;opacity:.75;margin-top:9px;}
 .alert-btn{width:100%;margin:0 0 .75rem;padding:.6rem;border:0;border-radius:8px;background:#3B82F6;color:#fff;font-weight:700;cursor:pointer;}
 .alert-btn:disabled{opacity:.5;}
 .fav-others{display:flex;flex-wrap:wrap;gap:8px;margin-top:.75rem;}
@@ -1354,10 +1355,21 @@ function renderResults(results, total) {
 function verdict(s){ return s>=75?['Très solide','v-good']:s>=60?['Solide','v-good']:s>=40?['Correct','v-mid']:['Fragile','v-low']; }
 function fmtPrice(r){ const p=Number(r.Prix); if(!p) return '—'; const sym={USD:'$',EUR:'€',GBP:'£'}[r.Devise]||r.Devise||''; return p.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+sym; }
 function changeHtml(r){ const c=r['Variation %']; if(c===null||c===undefined) return ''; return `<div class="chg ${c>=0?'up':'down'}">${c>=0?'▲ +':'▼ −'}${Math.abs(c).toFixed(1).replace('.',',')} %</div>`; }
+function dayReasons(r){
+  const why=[], dte=r['Dette/Equity'], per=r.PER;
+  if(r['ROE %']>=15) why.push('Très rentable');
+  if(r['Marge %']>=15) why.push('Garde une bonne marge sur ses ventes');
+  if(dte>0&&dte<0.6) why.push('Peu endettée');
+  if(per>1&&per<18) why.push('Prix raisonnable par rapport à ses bénéfices');
+  if(r['Croissance CA %']>=10) why.push('Ventes en forte hausse');
+  if(r['Div %']>=2) why.push('Verse un dividende');
+  return why.slice(0,3);
+}
 function dayPickHtml(results){
+  if(!results.length) return '';
   const n=Math.min(5,results.length), i=Math.floor(Date.now()/86400000)%n, r=results[i], c=r['Variation %'];
   const move=(c===null||c===undefined||c===0)?'':` · en ${c>0?'hausse':'baisse'} de ${Math.abs(c).toFixed(1).replace('.',',')} % aujourd'hui`;
-  return `<div class="day-pick" onclick="toggleCard(${i+1})"><div class="day-lbl">✨ ACTION DU JOUR</div><div class="day-name">${r['Société']||r.Ticker}</div><div class="day-sub">${verdict(r.Score||0)[0]}${move}</div></div>`;
+  return `<div class="day-pick" onclick="toggleCard(${i+1})"><div class="day-lbl">✨ ACTION DU JOUR</div><div class="day-name">${r['Société']||r.Ticker}</div><div class="day-sub">${verdict(r.Score||0)[0]}${move}</div>${dayReasons(r).map(w=>`<div class="day-why">✅ ${w}</div>`).join('')}<div class="day-note">${n>1?`Choisie parmi les ${n} mieux notées de ce scan`:'La mieux notée de ce scan'}</div></div>`;
 }
 function scoreClass(s){return s>=60?'score-high':s>=40?'score-mid':'score-low';}
 function confClass(c){return c>=75?'conf-high':c>=55?'conf-mid':'conf-low';}
