@@ -160,20 +160,6 @@ async def waitlist(req: WaitlistRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/api/test-brevo")
-def test_brevo():
-    key = os.environ.get("BREVO_API_KEY", "")
-    return {"key_present": bool(key), "key_length": len(key), "key_start": key[:10] if key else "vide"}
-
-@app.get("/api/newsletter-test-sv2026")
-def test_newsletter():
-    try:
-        from newsletter import send_newsletter
-        success = send_newsletter()
-        return {"success": success, "message": "Newsletter envoyee !" if success else "Erreur — voir les logs"}
-    except Exception as e:
-        return {"success": False, "error": str(e)}
-
 @app.get("/api/debug/{ticker}")
 def debug_ticker(ticker: str):
     import yfinance as yf
