@@ -154,7 +154,7 @@ def create_alert(req: AlertRequest):
             f"à {req.target:.2f} {html.escape(currency)} ou moins (cours actuel : {price:.2f}).</p>"
             f'<p><a href="{SITE}/alertes/confirmer?token={token}">Confirmer mon alerte</a></p>'
             "<p style=\"color:#888\">Si ce n'est pas vous, ignorez cet email : rien ne sera activé.</p>")
-    if not send_email(email, f"Confirmez votre alerte {ticker}", body):
+    if not send_email(email, f"Confirmez votre alerte {ticker} à {req.target:.2f} {currency}", body):
         with _lock:
             alerts = _load()
             alerts.pop(token, None)
@@ -231,7 +231,7 @@ def check_alerts() -> int:
                     f'<p><a href="{SITE}/?q={ticker}">Voir l\'analyse</a></p>'
                     "<p style=\"color:#888\">Cette alerte ne sera envoyée qu'une fois. "
                     "Ceci n'est pas un conseil en investissement.</p>")
-            if send_email(a["email"], f"{ticker} a atteint votre prix", body):
+            if send_email(a["email"], f"{ticker} a atteint votre prix de {a['target']:.2f} {currency}", body):
                 sent += 1
                 with _lock:
                     current = _load()
