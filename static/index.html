@@ -212,7 +212,7 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;paddi
 .advanced-toggle:hover,.advanced-toggle.open{border-color:var(--blue);color:var(--blue);}
 .advanced-toggle-icon{font-size:0.6rem;transition:transform 0.2s;}
 .advanced-toggle.open .advanced-toggle-icon{transform:rotate(180deg);}
-.advanced-panel{display:none;position:fixed;inset:0;z-index:700;align-items:center;justify-content:center;padding:1rem;background:rgba(0,0,0,0.6);}
+.advanced-panel{display:none;position:fixed;inset:0;z-index:10000;align-items:center;justify-content:center;padding:1rem;background:rgba(0,0,0,0.6);}
 .advanced-panel.open{display:flex;}
 .advanced-panel-inner{background:#1A1D27;border:1px solid var(--border2);border-radius:14px;padding:1.5rem;width:100%;max-width:540px;max-height:85vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,0.4);}
 .advanced-panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);}
@@ -1655,6 +1655,7 @@ function closeAdvancedOnBg(e){
 function toggleAdvanced() {
   const btn = document.getElementById('advanced-toggle');
   const panel = document.getElementById('advanced-panel');
+  if (panel.parentNode !== document.body) document.body.appendChild(panel); // sinon la fenêtre reste sous les cartes
   btn.classList.toggle('open');
   panel.classList.toggle('open');
 }
