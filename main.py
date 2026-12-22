@@ -18,7 +18,7 @@ app = FastAPI(title="SmartValue Scanner API")
 API_KEY = os.environ.get("FMP_API_KEY", "")
 MAINTENANCE = os.environ.get("MAINTENANCE", "false").lower() == "true"
 CACHE_INTERVAL = 3600
-CACHE_FILE = "cache.json"
+CACHE_FILE = os.path.join(os.environ.get("RAILWAY_VOLUME_MOUNT_PATH", "."), "cache.json")
 
 _cache = {"results": [], "total": 0, "last_update": None, "updating": False}
 
@@ -178,15 +178,15 @@ def root():
 <meta property="og:title" content="SmartValue — Scanner d'actions fondamental"/>
 <meta property="og:description" content="Analysez les actions mondiales — US, Europe, Asie — selon des criteres fondamentaux clairs. Gratuit et en francais."/>
 <meta property="og:type" content="website"/>
-<meta property="og:url" content="https://smartvaluescanner.com/"/>
-<meta property="og:image" content="https://smartvaluescanner.com/preview.png"/>
+<meta property="og:url" content="https://www.smartvaluescanner.com/"/>
+<meta property="og:image" content="https://www.smartvaluescanner.com/preview.png"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta property="og:locale" content="fr_FR"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="SmartValue — Scanner d'actions fondamental"/>
 <meta name="twitter:description" content="Analysez les actions mondiales gratuitement. Simple, en francais."/>
-<meta name="twitter:image" content="https://smartvaluescanner.com/preview.png"/>
+<meta name="twitter:image" content="https://www.smartvaluescanner.com/preview.png"/>
 <title>SmartValue — Scanner d'actions fondamental</title>
 </head>
 <body>
@@ -209,7 +209,7 @@ def preview_image():
 @app.get("/sitemap.xml")
 def sitemap():
     from fastapi.responses import Response
-    content = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://smartvaluescanner.com/</loc><changefreq>daily</changefreq><priority>1.0</priority></url><url><loc>https://smartvaluescanner.com/app</loc><changefreq>daily</changefreq><priority>1.0</priority></url></urlset>'
+    content = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.smartvaluescanner.com/</loc><changefreq>daily</changefreq><priority>1.0</priority></url><url><loc>https://www.smartvaluescanner.com/app</loc><changefreq>daily</changefreq><priority>1.0</priority></url></urlset>'
     return Response(content=content, media_type="application/xml")
 
 @app.get("/robots.txt")

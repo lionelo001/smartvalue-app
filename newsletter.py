@@ -12,8 +12,8 @@ from datetime import datetime
 
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
 BREVO_LIST_ID = 2
-SCANNER_URL = "https://smartvaluescanner.com"
-CACHE_FILE = "cache.json"
+SCANNER_URL = "https://www.smartvaluescanner.com"
+CACHE_FILE = os.path.join(os.environ.get("RAILWAY_VOLUME_MOUNT_PATH", "."), "cache.json")
 SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "newsletter@smartvaluescanner.com")
 SENDER_NAME = "SmartValue Scanner"
 

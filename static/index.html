@@ -16,16 +16,16 @@
 <meta property="og:title" content="SmartValue — Scanner d'actions fondamental"/>
 <meta property="og:description" content="Analysez les actions mondiales — US, Europe, Asie — selon des critères fondamentaux clairs. Gratuit et en français."/>
 <meta property="og:type" content="website"/>
-<meta property="og:url" content="https://smartvaluescanner.com/"/>
-<link rel="canonical" href="https://smartvaluescanner.com/"/>
-<meta property="og:image" content="https://smartvaluescanner.com/preview.png"/>
+<meta property="og:url" content="https://www.smartvaluescanner.com/"/>
+<link rel="canonical" href="https://www.smartvaluescanner.com/"/>
+<meta property="og:image" content="https://www.smartvaluescanner.com/preview.png"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta property="og:locale" content="fr_FR"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="SmartValue — Scanner d'actions fondamental"/>
 <meta name="twitter:description" content="Analysez les actions mondiales gratuitement. Simple, en français."/>
-<meta name="twitter:image" content="https://smartvaluescanner.com/preview.png"/>
+<meta name="twitter:image" content="https://www.smartvaluescanner.com/preview.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
@@ -1867,7 +1867,7 @@ function fabNewsletter(){
   setTimeout(()=>{ const wl=document.querySelector('.waitlist-input'); if(wl){ wl.scrollIntoView({behavior:'smooth',block:'center'}); wl.focus(); } },300);
 }
 function fabShare(){
-  const url='https://smartvaluescanner.com';
+  const url='https://www.smartvaluescanner.com';
   const msg='SmartValue - Scanner d actions fondamental gratuit. Analysez 200+ entreprises mondiales. '+url;
   if(navigator.share){ navigator.share({title:'SmartValue Scanner',text:msg,url:url}).catch(()=>{}); }
   else { navigator.clipboard.writeText(url).then(()=>showToast('Lien copie!')).catch(()=>{}); }
