@@ -349,6 +349,7 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;paddi
   nav{padding:0.65rem 1rem;gap:6px;width:100%;box-sizing:border-box;}
   .nav-logo-desktop{display:none !important;}
   .desktop-only{display:none;}
+  .app-tabs{display:none;}
   .mobile-only{display:inline;}
   .nav-search-wrap{max-width:none;flex:1;min-width:0;}
   .nav-search-input{font-size:0.78rem;padding:0.45rem 0.7rem;min-width:0;}
@@ -362,6 +363,8 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;paddi
   .metrics-grid{grid-template-columns:repeat(3,1fr);}
   .score-num{font-size:1.3rem;}
 }
+.card-summary{font-size:0.75rem;color:var(--muted2);margin-top:0.4rem;line-height:1.4;}
+.card-summary::first-letter{text-transform:uppercase;}
 </style>
 </head>
 <body>
@@ -1309,7 +1312,7 @@ function renderResults(results, total) {
     return;
   }
   const sectorAvgs = computeSectorAverages(results);
-  const header=`<div class="results-meta"><div class="results-count">${results.length} opportunités · ${total} analysées</div><button class="export-btn" onclick="exportCSV()">⬇ Exporter CSV</button></div>`;
+  const header=`<div class="results-meta"><div class="results-count">Meilleurs scores du moment · ${results.length} actions</div><button class="export-btn" onclick="exportCSV()">⬇ Exporter CSV</button></div>`;
   document.getElementById('results-area').innerHTML=header+results.map((r,i)=>renderCard(r,i+1,sectorAvgs)).join('');
   document.querySelectorAll('.card').forEach((c,i)=>{c.style.animationDelay=`${i*0.04}s`;});
   setTimeout(loadLogos, 50);
@@ -1387,6 +1390,7 @@ function renderCard(r, rank, sectorAvgs) {
         <div class="card-ticker">${r.Ticker||''} <span style="font-family:'DM Sans',sans-serif;font-size:0.78rem;font-weight:400;color:var(--muted2);">— ${r['Société']||''}</span></div>
         <div class="card-name">${r.Pays||''} · ${r.Secteur||''}</div>
         <div class="card-tags-row">${tags}</div>
+        <div class="card-summary">${r['Résumé']||''}</div>
       </div>
       <div class="card-right">
         <div class="score-label">Score</div>
@@ -1473,6 +1477,7 @@ function shareVia(platform,ticker,name,score,tags,e){
 (function(){
   const q=new URLSearchParams(window.location.search).get('q');
   if(q){ document.title=q.toUpperCase()+' - SmartValue'; window.addEventListener('load',()=>{ setTimeout(()=>{ searchTicker(q.toUpperCase()); },400); }); }
+  else window.addEventListener('load',()=>{ startScan(); });
 })();
 
 function renderEmpty() {
@@ -1755,9 +1760,6 @@ function closeBannerAndStartTour() {
 // Bannière + anneau au premier chargement
 window.addEventListener('load', () => {
   if (!localStorage.getItem('sv_welcome_done')) {
-    // Bannière
-    const banner = document.getElementById('first-visit-banner');
-    if (banner) banner.style.display = 'flex';
     // Anneau sur le bouton Guide
     const btn = document.getElementById('tour-trigger');
     if (btn) {
