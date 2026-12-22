@@ -1297,7 +1297,13 @@ async function startScan() {
     const displayed = filtered.slice(0, 25);
     state.results = displayed;
     state.total = totalAnalysed;
-    renderResults(displayed, totalAnalysed);
+    if (data.results.length === 0) {
+      // Serveur en cours de démarrage : on patiente et on réessaie tout seul
+      document.getElementById('results-area').innerHTML = '<div class="empty"><div class="loader"></div><div class="empty-title">Les scores se préparent…</div><div class="empty-sub">Ils s\'afficheront ici automatiquement dans quelques minutes.</div></div>';
+      setTimeout(() => { if (!state.results.length && document.querySelector('#results-area .loader')) startScan(); }, 30000);
+    } else {
+      renderResults(displayed, totalAnalysed);
+    }
     if (data.last_update) {
       document.getElementById('cache-badge').innerHTML = '<span class="nav-badge-dot"></span>Mis à jour ' + data.last_update;
     }
