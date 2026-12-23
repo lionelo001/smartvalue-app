@@ -391,6 +391,24 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;paddi
 .alert-title{font-weight:800;}
 .alert-note{font-size:.72rem;color:var(--muted2);line-height:1.5;}
 .alert-msg{font-size:.8rem;min-height:1em;}
+
+.account-btn{background:transparent;border:1px solid var(--border2);color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.72rem;font-weight:700;padding:0.35rem 0.6rem;border-radius:6px;cursor:pointer;white-space:nowrap;}
+.account-btn.on{background:#2563EB;border-color:#2563EB;color:#fff;}
+.account-chip{border-radius:20px;font-size:0.75rem;padding:5px 12px;flex-shrink:0;border-color:#3B82F6;}
+@media(max-width:768px){.account-nav{display:none;}}
+@media(min-width:769px){.account-chip{display:none;}}
+.account h2{font-family:'Syne',sans-serif;font-size:0.95rem;margin:1.1rem 0 0.5rem;}
+.account-box{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:0 0.9rem;}
+.account-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:0.75rem 0;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.88rem;text-align:left;}
+.account-row:last-child{border-bottom:0;}
+button.account-row{cursor:pointer;}
+.account-row small{display:block;color:var(--muted2);font-size:0.74rem;margin-top:2px;}
+.account-right{text-align:right;}
+.account-actions{display:flex;gap:6px;}
+.account-actions .export-btn{min-width:40px;min-height:40px;}
+.account-empty{padding:0.9rem 0;color:var(--muted2);font-size:0.82rem;}
+.account-footer{display:flex;justify-content:space-between;margin-top:1.2rem;}
+.account-link{display:inline-block;background:none;border:0;padding:0.6rem 0;color:var(--blue);font-family:'DM Sans',sans-serif;font-size:0.8rem;cursor:pointer;text-decoration:underline;}
 </style>
 </head>
 <body>
@@ -406,6 +424,7 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;paddi
     <button class="tour-btn" onclick="startTour()" id="tour-trigger" title="Guide interactif">
       <span>?</span> Guide
     </button>
+    <button type="button" class="account-btn account-nav" id="account-btn" onclick="accountClick()">Mon compte</button>
     <div class="nav-badge" id="cache-badge"><span class="nav-badge-dot"></span>Actualisé/h</div>
   </div>
 </nav>
@@ -431,6 +450,7 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;paddi
 
 <!-- MOBILE FILTER BAR -->
 <div class="mobile-filter-bar" id="mobile-filter-bar">
+  <button type="button" class="account-btn account-chip" id="account-chip" onclick="accountClick()">Mon compte</button>
   <button class="mobile-filter-btn" onclick="openDrawer()">☰ Filtres</button>
   <button class="mobile-profile-chip" id="mobile-btn-defensive" onclick="applyProfile('defensive')">🛡 Défensif</button>
   <button class="mobile-profile-chip active" id="mobile-btn-balanced" onclick="applyProfile('balanced')">⚖ Universel</button>
@@ -1601,7 +1621,7 @@ async function submitAlert(e,ticker){
       body:JSON.stringify({ticker,target,email:document.getElementById('alert-email').value})});
     const data=await res.json().catch(()=>({}));
     if(!res.ok){ msg.textContent=typeof data.detail==='string'?data.detail:'Erreur, réessayez'; btn.disabled=false; return; }
-    msg.textContent='✓ Vérifiez vos emails (et les spams) pour confirmer.';
+    msg.textContent=data.confirmed?'✓ Alerte activée. Vous la retrouvez dans Mon espace.':'✓ Vérifiez vos emails (et les spams) pour confirmer.';
     if(typeof gtag!=='undefined') gtag('event','alert_created',{ticker});
   }catch(err){ msg.textContent='Erreur réseau, réessayez'; btn.disabled=false; }
 }
@@ -1938,6 +1958,8 @@ function setDivFilter(val) {
   });
 }
 </script>
+
+<script src="/static/account.js?v=1"></script>
 
 <div class="fab" id="fab">
   <div class="fab-items" id="fab-items">

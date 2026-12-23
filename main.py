@@ -18,6 +18,8 @@ app = FastAPI(title="SmartValue Scanner API")
 
 from alerts import router as alerts_router, run_checker
 app.include_router(alerts_router)
+from accounts import router as accounts_router
+app.include_router(accounts_router)
 
 API_KEY = os.environ.get("FMP_API_KEY", "")
 MAINTENANCE = os.environ.get("MAINTENANCE", "false").lower() == "true"

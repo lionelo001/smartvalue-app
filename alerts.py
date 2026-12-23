@@ -13,7 +13,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import requests
-from fastapi import APIRouter, Form, HTTPException
+from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
@@ -126,8 +126,12 @@ def confirmation_email(ticker: str, target: float, currency: str, price: float, 
 
 
 @router.post("/api/alerts")
-def create_alert(req: AlertRequest):
+def create_alert(req: AlertRequest, request: Request):
+    import accounts  # import tardif : accounts dépend de ce module
     email = req.email.strip().lower()
+    # Adresse déjà prouvée par la connexion au compte : pas d'email de confirmation.
+    origin = request.headers.get("origin")
+    verified = accounts.session_email(request) == email and (not origin or origin.split("//")[-1] == request.headers.get("host"))
     ticker = req.ticker.strip().upper()
     if len(email) > 254 or not EMAIL_RE.match(email):
         raise HTTPException(400, "Adresse email invalide")
@@ -146,14 +150,14 @@ def create_alert(req: AlertRequest):
     now = time.time()
     with _lock:
         _sent_log[:] = [s for s in _sent_log if now - s[0] < 86400]
-        if len(_sent_log) >= MAX_CONFIRMATIONS_PER_DAY:
+        if not verified and len(_sent_log) >= MAX_CONFIRMATIONS_PER_DAY:
             raise HTTPException(429, "Trop de demandes aujourd'hui, réessayez demain")
-        if any(e == email and now - t < MAIL_COOLDOWN for t, e in _sent_log):
+        if not verified and any(e == email and now - t < MAIL_COOLDOWN for t, e in _sent_log):
             raise HTTPException(429, "Patientez deux minutes avant une nouvelle alerte")
         alerts = _purge(_load())
         same = [k for k, a in alerts.items() if a["email"] == email and a["ticker"] == ticker]
         for k in same:
-            if not alerts[k]["confirmed"]:
+            if verified or not alerts[k]["confirmed"]:
                 del alerts[k]
         if sum(a["email"] == email for a in alerts.values()) >= MAX_PER_EMAIL:
             raise HTTPException(429, f"Maximum {MAX_PER_EMAIL} alertes par adresse")
@@ -161,9 +165,13 @@ def create_alert(req: AlertRequest):
             raise HTTPException(429, "Les alertes sont complètes pour le moment")
         token = secrets.token_urlsafe(24)
         alerts[token] = {"email": email, "ticker": ticker, "target": round(req.target, 4),
-                         "currency": currency, "created": now, "confirmed": False}
+                         "currency": currency, "created": now, "confirmed": verified}
         _save(alerts)
-        _sent_log.append((now, email))
+        if not verified:
+            _sent_log.append((now, email))
+
+    if verified:
+        return {"success": True, "confirmed": True}
 
     subject, body = confirmation_email(ticker, req.target, currency, price, token)
     if not send_email(email, subject, body):
