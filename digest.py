@@ -49,12 +49,31 @@ def _row(ticker: str, rows: dict):
 def weekly_change(ticker: str):
     """Variation en % sur 7 jours, ou None."""
     try:
+        import pandas as pd
         import yfinance as yf
-        close = yf.Ticker(ticker).history(period="1mo")["Close"].dropna()
-        before = close[close.index <= close.index[-1] - timedelta(days=7)]
-        return float((close.iloc[-1] / before.iloc[-1] - 1) * 100)
+        stock = yf.Ticker(ticker)
+        close = stock.history(period="1mo")["Close"].dropna()
+        last, day = float(close.iloc[-1]), close.index[-1]
+        # La dernière séance manque parfois dans l'historique : le dernier cours coté fait foi.
+        meta = stock.history_metadata or {}
+        price, when = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
+        if price and when:
+            when = pd.Timestamp(when, unit="s", tz="UTC") if isinstance(when, (int, float)) else pd.Timestamp(when)
+            when = when.tz_convert(close.index.tz)
+            if when.normalize() >= day.normalize():
+                last, day = float(price), when.normalize()
+        before = close[close.index <= day - timedelta(days=7)]
+        return float((last / before.iloc[-1] - 1) * 100)
     except Exception:
         return None
+
+
+def _name(row: dict, ticker: str) -> str:
+    """Nom lisible : retire le mot coupé des noms trop longs."""
+    name = row.get("Société") or ticker
+    if name.endswith(("…", "...")):
+        name = name.rstrip(".…").rsplit(" ", 1)[0]
+    return name
 
 
 def snapshot(favs: list[str]) -> dict:
@@ -76,7 +95,7 @@ def build(user: dict, my_alerts: list[dict], week: int, unsub: str):
         if not r:
             continue
         notes[t] = verdict(r.get("Score") or 0)
-        lines.append({"t": t, "name": r.get("Société") or t, "chg": weekly_change(t),
+        lines.append({"t": t, "name": _name(r, t), "chg": weekly_change(t),
                       "note": notes[t], "was": old.get(t), "sector": r.get("Secteur")})
     if not lines:
         return None
@@ -96,22 +115,26 @@ def build(user: dict, my_alerts: list[dict], week: int, unsub: str):
     if changed:
         extra.append(("La note a changé", "<br>".join(changed)))
 
-    near = []
+    near = {}
     for a in my_alerts:
         r = rows.get(a["ticker"])
         price = r.get("Prix") if r else None
         if price and r.get("Devise") == a["currency"] and a["target"] < price <= a["target"] * 1.05:
-            near.append(f'{esc(r.get("Société") or a["ticker"])} se rapproche de votre alerte à '
-                        f'{a["target"]:.2f}'.replace(".", ",") + f'&nbsp;{esc(a["currency"])}.')
+            near.setdefault((a["ticker"], a["currency"]), []).append(a["target"])
     if near:
-        extra.append(("À surveiller", "<br>".join(near)))
+        texts = []
+        for (t, currency), targets in near.items():
+            values = " et ".join(f"{v:.2f}".replace(".", ",") for v in sorted(targets, reverse=True))
+            word = "vos alertes" if len(targets) > 1 else "votre alerte"
+            texts.append(f"{esc(_name(rows[t], t))} se rapproche de {word} à {values}&nbsp;{esc(currency)}.")
+        extra.append(("À surveiller", "<br>".join(texts)))
 
     sectors = {x["sector"] for x in lines}
     ideas = sorted((r for t, r in rows.items() if t not in user["favs"] and r.get("Secteur") in sectors
                     and (r.get("Score") or 0) >= 60), key=lambda r: -r["Score"])[:3]
     if ideas:
         r = ideas[week % len(ideas)]
-        extra.append(("Une découverte", f'<a href="{alerts.SITE}/?q={esc(r["Ticker"])}"><b>{esc(r.get("Société") or r["Ticker"])}</b></a>, '
+        extra.append(("Une découverte", f'<a href="{alerts.SITE}/?q={esc(r["Ticker"])}"><b>{esc(_name(r, r["Ticker"]))}</b></a>, '
                       f'notée « {verdict(r["Score"])} », dans un secteur que vous suivez.'))
 
     moves = [x for x in lines if x["chg"] is not None and round(x["chg"], 1) != 0]
