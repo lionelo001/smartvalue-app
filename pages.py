@@ -15,7 +15,11 @@ esc = html.escape
 
 def _rows() -> list:
     from main import _cache
-    return _cache.get("results", [])
+    # une même valeur peut figurer dans deux secteurs : une seule ligne par code
+    seen = {}
+    for r in _cache.get("results", []):
+        seen.setdefault(r["Ticker"], r)
+    return list(seen.values())
 
 
 def _verdict(score: float) -> str:
