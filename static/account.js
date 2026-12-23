@@ -39,6 +39,17 @@ async function loadAccount() {
   refreshFavButtons();
 }
 
+// Arrivée depuis l'email du samedi.
+async function openFromEmail() {
+  await loadAccount();
+  if (!new URLSearchParams(location.search).has('espace')) return;
+  history.replaceState(null, '', '/app');
+  if (!account.connected) return openLogin();
+  // On attend le classement, sinon il remplacerait Mon espace.
+  for (let i = 0; i < 40 && !state.results.length; i++) await new Promise(r => setTimeout(r, 500));
+  showAccount();
+}
+
 function closeModal() { document.getElementById('alert-overlay')?.remove(); }
 function openModal(html) {
   closeModal();
@@ -95,10 +106,26 @@ async function showAccount() {
     <div class="results-meta"><div class="results-count">Mon espace · ${esc(account.email)}</div><button class="export-btn" id="account-back">← Classement</button></div>
     <h2>Mes favoris</h2><div class="account-box">${favRows}</div>
     <h2>Mes alertes</h2><div class="account-box">${alertRows}</div>
+    <h2>Mon résumé</h2><div class="account-box">
+      <label class="account-row">Me l'envoyer chaque samedi<input type="checkbox" id="digest-box"${account.digest ? ' checked' : ''}></label>
+      <button type="button" class="account-row" id="digest-sample"><span>Recevoir un exemple maintenant</span><span>→</span></button></div>
     <div class="account-footer"><button type="button" class="account-link" id="account-logout">Se déconnecter</button><button type="button" class="account-link" id="account-delete">Supprimer mon compte</button></div>
     <a class="account-link" href="/confidentialite">Confidentialité</a></div>`;
   area.querySelector('#account-back').onclick = () => restoreResults();
   area.querySelector('#account-logout').onclick = logout;
+  area.querySelector('#digest-box').onchange = async e => {
+    const box = e.target;
+    try {
+      account.digest = (await api('/api/account/digest', {on: box.checked})).digest;
+      showToast(account.digest ? 'Résumé activé pour le samedi' : 'Résumé arrêté');
+    } catch (err) { box.checked = !box.checked; showToast(err.message); }
+  };
+  area.querySelector('#digest-sample').onclick = async e => {
+    const btn = e.currentTarget;
+    btn.disabled = true; showToast('Préparation de l\'email…');
+    try { await api('/api/account/digest/sample', {}); showToast('Exemple envoyé, regardez vos emails'); }
+    catch (err) { showToast(err.message); btn.disabled = false; }
+  };
   area.querySelector('#account-delete').onclick = deleteAccount;
   area.querySelectorAll('[data-open]').forEach(b => b.onclick = () => searchTicker(b.dataset.open));
   area.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editAlert(account.alerts.find(a => a.id === b.dataset.edit)));
@@ -173,4 +200,4 @@ window.openAlert = function (ticker, price, currency) {
   if (account.connected) document.getElementById('alert-email').value = account.email;
 };
 
-loadAccount();
+openFromEmail();

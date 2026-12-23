@@ -186,7 +186,7 @@ def me(request: Request, response: Response):
         mine = [{"id": k, "ticker": a["ticker"], "target": a["target"], "currency": a["currency"],
                  "confirmed": a["confirmed"]}
                 for k, a in alerts._purge(alerts._load()).items() if a["email"] == email]
-    return {"connected": True, "email": email, "favs": user["favs"],
+    return {"connected": True, "email": email, "favs": user["favs"], "digest": bool(user.get("digest")),
             "alerts": sorted(mine, key=lambda a: a["ticker"])}
 
 
@@ -276,6 +276,7 @@ def privacy():
     items = "".join(f"<li style='margin-bottom:10px'>{t}</li>" for t in (
         "<b>Ce que nous gardons pour un compte :</b> votre adresse email, vos actions favorites et vos alertes de prix.",
         "<b>Pourquoi :</b> vous connecter, retrouver vos favoris et vous envoyer les alertes demandées.",
+        "<b>Résumé du samedi :</b> envoyé seulement si vous cochez la case. Vous pouvez l'arrêter depuis chaque email.",
         "<b>Connexion :</b> un cookie garde votre session ouverte jusqu'à 6 mois. Il disparaît si vous vous déconnectez.",
         "<b>Qui traite ces données :</b> Railway (hébergement du site) et Brevo (envoi des emails). Nous ne les vendons pas.",
         "<b>Mesure d'audience :</b> le site utilise aussi Google Analytics.",

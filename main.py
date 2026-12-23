@@ -20,6 +20,8 @@ from alerts import router as alerts_router, run_checker
 app.include_router(alerts_router)
 from accounts import router as accounts_router
 app.include_router(accounts_router)
+from digest import router as digest_router, run_digest
+app.include_router(digest_router)
 
 API_KEY = os.environ.get("FMP_API_KEY", "")
 MAINTENANCE = os.environ.get("MAINTENANCE", "false").lower() == "true"
@@ -89,6 +91,7 @@ def startup_event():
     threading.Thread(target=cache_scheduler, daemon=True).start()
     print("[Cache] Scheduler démarré")
     threading.Thread(target=run_checker, daemon=True).start()
+    threading.Thread(target=run_digest, daemon=True).start()
     try:
         from newsletter import run_scheduler
         threading.Thread(target=run_scheduler, daemon=True).start()
