@@ -142,7 +142,7 @@ def companies():
 
 @router.get("/sitemap.xml")
 def sitemap():
-    paths = ["/", "/app", "/actions"] + [_link(r) for r in _rows()]
+    paths = ["/", "/actions"] + [_link(r) for r in _rows()]
     content = ('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                + "".join(f"<url><loc>{esc(SITE + p)}</loc><changefreq>daily</changefreq></url>" for p in paths)
                + "</urlset>")
