@@ -187,6 +187,7 @@ def root():
 <html lang="fr">
 <head>
 <meta charset="UTF-8"/>
+<meta name="google-site-verification" content="7V17_zplJlvlgcjeri2apr1YDw_zAHhjScTOxtqBONI"/>
 <meta property="og:title" content="SmartValue — Scanner d'actions fondamental"/>
 <meta property="og:description" content="Analysez les actions mondiales — US, Europe, Asie — selon des criteres fondamentaux clairs. Gratuit et en francais."/>
 <meta property="og:type" content="website"/>
