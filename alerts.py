@@ -9,6 +9,8 @@ import re
 import secrets
 import threading
 import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import requests
 from fastapi import APIRouter, Form, HTTPException
@@ -110,6 +112,19 @@ class AlertRequest(BaseModel):
     target: float
 
 
+def confirmation_email(ticker: str, target: float, currency: str, price: float, token: str):
+    """Bouton tout en haut et heure unique : sinon Gmail replie le lien sous « message entier »."""
+    hour = datetime.now(ZoneInfo("Europe/Brussels")).strftime("%d/%m à %H:%M:%S")
+    cur = html.escape(currency)
+    body = (f'<p style="margin:0 0 18px"><a href="{SITE}/alertes/confirmer?token={token}" '
+            'style="display:inline-block;padding:16px 28px;background:#2563EB;color:#ffffff;'
+            f'border-radius:10px;font-weight:700;font-size:18px;text-decoration:none">Activer mon alerte {ticker}</a></p>'
+            f"<p>Prévenez-moi quand <b>{ticker}</b> passe à <b>{target:.2f} {cur}</b> ou moins "
+            f"(cours au {hour} : {price:.2f}).</p>"
+            f'<p style="color:#888">Si ce n\'est pas vous, ignorez cet email : rien ne sera activé. ({hour})</p>')
+    return f"Activez votre alerte {ticker} à {target:.2f} {currency} ({hour[-8:-3]})", body
+
+
 @router.post("/api/alerts")
 def create_alert(req: AlertRequest):
     email = req.email.strip().lower()
@@ -150,11 +165,8 @@ def create_alert(req: AlertRequest):
         _save(alerts)
         _sent_log.append((now, email))
 
-    body = (f"<p>Vous avez demandé une alerte sur <b>{ticker}</b> : être prévenu quand le prix passe "
-            f"à {req.target:.2f} {html.escape(currency)} ou moins (cours actuel : {price:.2f}).</p>"
-            f'<p><a href="{SITE}/alertes/confirmer?token={token}">Confirmer mon alerte</a></p>'
-            "<p style=\"color:#888\">Si ce n'est pas vous, ignorez cet email : rien ne sera activé.</p>")
-    if not send_email(email, f"Confirmez votre alerte {ticker} à {req.target:.2f} {currency}", body):
+    subject, body = confirmation_email(ticker, req.target, currency, price, token)
+    if not send_email(email, subject, body):
         with _lock:
             alerts = _load()
             alerts.pop(token, None)
