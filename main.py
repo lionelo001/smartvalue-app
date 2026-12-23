@@ -22,6 +22,8 @@ from accounts import router as accounts_router
 app.include_router(accounts_router)
 from digest import router as digest_router, run_digest
 app.include_router(digest_router)
+from pages import router as pages_router
+app.include_router(pages_router)
 
 API_KEY = os.environ.get("FMP_API_KEY", "")
 MAINTENANCE = os.environ.get("MAINTENANCE", "false").lower() == "true"
@@ -216,13 +218,7 @@ def preview_image():
         raise HTTPException(status_code=404, detail="Preview not found")
     return FileResponse(path, media_type="image/png")
 
-@app.get("/sitemap.xml")
-def sitemap():
-    from fastapi.responses import Response
-    content = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.smartvaluescanner.com/</loc><changefreq>daily</changefreq><priority>1.0</priority></url><url><loc>https://www.smartvaluescanner.com/app</loc><changefreq>daily</changefreq><priority>1.0</priority></url></urlset>'
-    return Response(content=content, media_type="application/xml")
-
 @app.get("/robots.txt")
 def robots():
     from fastapi.responses import PlainTextResponse
-    return PlainTextResponse("User-agent: *\nAllow: /\n")
+    return PlainTextResponse("User-agent: *\nAllow: /\nSitemap: https://www.smartvaluescanner.com/sitemap.xml\n")
