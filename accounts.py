@@ -279,7 +279,8 @@ def privacy():
         "<b>Résumé du samedi :</b> envoyé seulement si vous cochez la case. Vous pouvez l'arrêter depuis chaque email.",
         "<b>Connexion :</b> un cookie garde votre session ouverte jusqu'à 6 mois. Il disparaît si vous vous déconnectez.",
         "<b>Qui traite ces données :</b> Railway (hébergement du site) et Brevo (envoi des emails). Nous ne les vendons pas.",
-        "<b>Mesure d'audience :</b> le site utilise aussi Google Analytics.",
+        "<b>Mesure d'audience :</b> Google Analytics compte les visites, avec des cookies, seulement si vous acceptez. "
+        "<a href='/app?cookies=1' style='color:#93C5FD'>Changer mon choix</a>.",
         "<b>Effacer :</b> « Supprimer mon compte » efface votre email, vos favoris et vos alertes. "
         "La lettre hebdomadaire est une inscription séparée, avec son propre lien de désinscription.",
         "<b>Une question, une copie de vos données :</b> contact@smartvaluescanner.com.",
