@@ -397,6 +397,9 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;paddi
 .account-chip{border-radius:20px;font-size:0.75rem;padding:5px 12px;flex-shrink:0;border-color:#3B82F6;}
 @media(max-width:768px){.account-nav{display:none;}}
 @media(min-width:769px){.account-chip{display:none;}}
+.intro{margin-bottom:0.9rem;}
+.intro h2{font-family:'Syne',sans-serif;font-size:1.15rem;font-weight:800;line-height:1.3;color:var(--text);margin-bottom:0.2rem;}
+.intro p{font-size:0.82rem;line-height:1.5;color:var(--muted2);}
 .account{padding-bottom:90px;}
 label.account-row{cursor:pointer;}
 #digest-box{width:24px;height:24px;flex-shrink:0;}
@@ -1371,9 +1374,24 @@ function renderResults(results, total) {
   }
   const sectorAvgs = computeSectorAverages(results);
   const header=`<div class="results-meta"><div class="results-count">Meilleurs scores du moment · ${results.length} actions</div><button class="export-btn fav-toggle" onclick="showFavorites()">★ Mes favoris</button><button class="export-btn" onclick="exportCSV()">⬇ Exporter CSV</button></div>`;
-  document.getElementById('results-area').innerHTML=dayPickHtml(results)+header+results.map((r,i)=>renderCard(r,i+1,sectorAvgs)).join('');
+  document.getElementById('results-area').innerHTML=introHtml()+dayPickHtml(results)+header+results.map((r,i)=>renderCard(r,i+1,sectorAvgs)).join('');
   document.querySelectorAll('.card').forEach((c,i)=>{c.style.animationDelay=`${i*0.04}s`;});
   setTimeout(loadLogos, 50);
+}
+
+// Mot d'accueil, à la première visite seulement.
+const showIntro = (() => {
+  try {
+    const q = new URLSearchParams(location.search);
+    const known = ['sv_intro','sv_tour_done','sv_welcome_done','sv_favs'].some(k => localStorage.getItem(k));
+    if (known || q.has('q') || q.has('espace') || q.has('connecte')) return false;
+    localStorage.setItem('sv_intro','1');
+    return true;
+  } catch(e) { return false; }
+})();
+function introHtml(){
+  if(!showIntro || getFavs().length) return '';
+  return `<div class="intro"><h2>Repérez les entreprises solides</h2><p>Des actions notées sur leurs chiffres. Pas un conseil en investissement.</p></div>`;
 }
 
 function verdict(s){ return s>=75?['Très solide','v-good']:s>=60?['Solide','v-good']:s>=40?['Correct','v-mid']:['Fragile','v-low']; }
